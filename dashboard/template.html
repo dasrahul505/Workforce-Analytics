@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Queue review | Rahul Das</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1190px;padding:4vh 3%;background:#f1f5f6;color:#172f43;font:15px system-ui;font-variant-numeric:tabular-nums}header,nav,section,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}small,label,footer{color:#476273;font-size:13px}b{color:#086e6a;letter-spacing:1.6px;font-size:11px}h1{margin:6px 0;font-size:34px;letter-spacing:-1px}select,button{display:block;padding:9px;background:white;border:1px solid #cad7dc;border-radius:6px;color:inherit;font:inherit}button{background:#193951;color:white;align-self:end;cursor:pointer}section{margin:22px 0 12px}article,main{padding:18px;background:white;border-radius:12px;border:1px solid #e2e9eb;flex:1;min-width:144px}strong{display:block;font-size:28px;margin-top:4px}h2{font-size:18px;margin:0 0 8px}main{margin-bottom:12px;overflow:auto}.bar{height:17px;background:#e0efef;border-radius:3px;display:flex;overflow:hidden}.row{min-width:650px;display:grid;grid-template-columns:145px 1fr 62px 77px 76px;padding:10px 0;border-bottom:1px solid #edf1f2;text-align:right}.row span:first-child{text-align:left}i{display:block}aside{padding:14px;background:#e3f3ef;color:#095750;margin-top:16px;line-height:1.5;border-radius:6px}#plot{display:flex;align-items:end;gap:5px;height:150px;min-width:600px}#plot div{flex:1;text-align:center;font-size:12px;color:#476273}#plot i{background:#37658b;margin:4px auto;border-radius:3px 3px 0 0}footer{line-height:1.7}a{color:#086e6a}
+</style>
+<header><div><b>OPERATIONS  /  FEB 2025</b><h1>Contact centre performance</h1><small>Rahul Das &nbsp; · &nbsp; Synthetic call records</small></div>
+<nav><label>Queue<select id="queue"><option value="">All queues</option></select></label><label>Arrival date<select id="day"><option value="">All dates</option></select></label><button id="reset">Reset</button></nav></header>
+<section id="cards"></section>
+<main><h2>How quickly did callers reach an agent?</h2>
+<small style="color:#087770">● Within 30s</small>　<small style="color:#b24f20">● Answered after 30s</small>　<small>● Abandoned</small>
+<div id="bars"></div><aside id="insight"></aside></main>
+<main><h2>Call arrivals by hour</h2><small>Offered calls across selected dates · 24-hour clock</small><div id="plot"></div></main>
+<footer>Service level = calls answered within 30 seconds ÷ all offered calls. ASA, AHT and first-contact resolution use answered calls only. Small samples can produce volatile rates. No staffing records available.<br>Source · <a href="https://databasesample.com/datasets/call-centre-dataset-calls-agents-queues-and-abandonment">Database Sample · CC0</a></footer>
+<script>
+const rows=DATA_ROWS;
+const el=id=>document.getElementById(id),unique=k=>[...new Set(rows.map(r=>r[k]))].sort();
+for(const [id,k] of [['queue',2],['day',0]])for(const v of unique(k))el(id).add(new Option(v,v));
+const sum=(a,k)=>a.reduce((s,r)=>s+r[k],0),pct=x=>(100*x).toFixed(1)+'%',sec=x=>x.toFixed(1)+'s';
+function render(){
+const a=rows.filter(r=>(!el('queue').value||r[2]==el('queue').value)&&(!el('day').value||r[0]==el('day').value)),n=a.length,m=sum(a,3);
+el('cards').innerHTML=[['Offered',n],['Answered',m],['Abandoned',n-m],['Service level',n?pct(sum(a,4)/n):'—'],['ASA',m?sec(sum(a,5)/m):'—'],['AHT',m?sec(sum(a,6)/m):'—'],['First contact',m?pct(sum(a,7)/m):'—']].map(([k,v])=>'<article><small>'+k+'</small><strong>'+v+'</strong></article>').join('');
+let groups=unique(2).map(name=>{
+let b=a.filter(r=>r[2]==name),ok=sum(b,4),late=sum(b,3)-ok;
+return {name,count:b.length,ok,late,loss:b.length-ok-late}
+}).filter(g=>g.count).sort((x,y)=>y.late-x.late);
+el('bars').innerHTML='<div class="row"><span>Queue</span><span>Share of offered calls</span><span>Calls</span><span>Late</span><span>≤30s</span></div>'+groups.map(g=>'<div class="row"><span>'+g.name+'</span><div class="bar" title="'+g.ok+' on time, '+g.late+' late, '+g.loss+' abandoned">'+[g.ok,g.late,g.loss].map((v,i)=>'<i style="width:'+v/g.count*100+'%;background:'+['#09827d','#db773d','#70879b'][i]+'"></i>').join('')+'</div><span>'+g.count+'</span><span>'+g.late+'</span><span>'+pct(g.ok/g.count)+'</span></div>').join('');
+let g=groups[0],worst=groups.slice().sort((x,y)=>x.ok/x.count-y.ok/y.count)[0];
+el('insight').textContent=!n?'No calls for this selection.':groups.length==1?g.ok+' on time, '+g.late+' late and '+g.loss+' abandoned.':g.name+' recorded '+g.late+' late answers out of '+(m-sum(a,4))+' across these queues. '+worst.name+' had the lowest service level ('+pct(worst.ok/worst.count)+').';
+const hours=Array.from({length:24},(_,h)=>a.filter(r=>r[1]==h).length);
+el('plot').innerHTML=hours.map((v,h)=>'<div>'+ (v||'')+'<i style="height:'+v*103/Math.max(1,...hours)+'px"></i>'+String(h).padStart(2,'0')+'</div>').join('');
+}
+el('reset').onclick=()=>{el('day').value=el('queue').value='';render()};
+el('queue').onchange=el('day').onchange=render;render()
+</script></html>
