@@ -2,7 +2,17 @@
 
 Which queue should an operations lead investigate first? This February 2025 case study uses 800 simulated calls across five queues. [Source and data dictionary](https://databasesample.com/datasets/call-centre-dataset-calls-agents-queues-and-abandonment) · Database Sample · CC0.
 
-## Start here
+[**Open the interactive Tableau dashboard**](https://public.tableau.com/app/profile/rahul.das5934/viz/WorkforceAnalytics-ContactCentrePerformance/ContactCentrePerformance) · [Excel report](reports/Operations.xlsx) · [SQL analysis](sql/02_analysis.sql) · [Python pipeline](scripts/run.py)
+
+## Explore the results
+
+Select the **82** late answers in Technical support to see when those calls arrived. The hourly peak falls from 92 calls across all queues to 12 for that selection. Click the same segment again to reset. Hours combine all dates in the sample.
+
+| Offered | Answered | Abandoned | Within 30 seconds | ASA | AHT | FCR |
+|---:|---:|---:|---:|---:|---:|---:|
+| 800 | 695 | 105 | 509 (63.6%) | 24.8 s | 217.4 s | 73.5% |
+
+## Offline reports
 
 Open dashboard/QueueReview.html in a browser. Filter by queue and date, then reset for the full sample. Open reports/Operations.xlsx for the reporting tables and call log. Both work offline. The workbook is a snapshot. Rerun the script to refresh it.
 
@@ -22,6 +32,6 @@ From this extracted directory on macOS with Python 3 installed, run `bash Run.co
 
 The Python script checks IDs and missing values, joins the four files using many-to-one relationships, creates time buckets and compares queue results against SQL. To explore in MySQL 8, use a fresh workforce_demo database and run sql/01_import.sql once followed by sql/02_analysis.sql. The four queries cover queues, hourly demand, agents and caller segments. Automated comparisons use SQLite. Optional dashboard logic check with Node.js runs via `node test.js`.
 
-## Optional Tableau view
+## Tableau data source
 
-Connect to data/processed/call_detail.csv as a text file. Put queue_name on Rows and AVG(within_target) on Columns, formatted as a percentage. Add COUNT(id), SUM(late) and SUM(abandoned) to Tooltip. Filter by date. Use AVG(wait_seconds) and AVG(handle_seconds) for time cards. Keep abandoned rows in the service-level view.
+[Call detail](data/processed/call_detail.csv) contains one row per call. The dashboard groups abandoned calls separately, then splits answered calls by whether the wait exceeded 30 seconds. Both charts count records.
